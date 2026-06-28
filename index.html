@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة المناطق ومصفوفة الأسعار (عرض توضيحي)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #6366f1; /* البنفسجي */
+            --secondary-color: #0ea5e9; /* الأزرق الفاتح */
+            --success-color: #10b981; /* الأخضر للمصفوفة */
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+            --border-color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* الهيدر العلوي */
+        header {
+            background: linear-gradient(135deg, var(--primary-color), #4f46e5);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        header p {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        /* كروت الإحصائيات السريعة */
+        .stats-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border-right: 5px solid var(--primary-color);
+            box-shadow: 0 1px 3px rgb(0 0 0 / 0.05);
+            min-width: 150px;
+        }
+
+        .stat-card.prices {
+            border-right-color: var(--success-color);
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--text-color);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        /* لوحة التحكم الرئيسية */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgb(0 0 0 / 0.05);
+        }
+
+        .card-header {
+            color: white;
+            padding: 15px 20px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .zones-header { background-color: var(--secondary-color); }
+        .prices-header { background-color: var(--success-color); }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        /* الأزرار */
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary { background-color: var(--secondary-color); }
+        .btn-success { background-color: var(--success-color); }
+
+        /* الجداول التوضيحية لعرض البيانات */
+        .demo-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .demo-table th, .demo-table td {
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            text-align: right;
+        }
+
+        .demo-table th {
+            background-color: #f1f5f9;
+            color: #475569;
+        }
+
+        /* النافذة المنبثقة (Modal) */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 650px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #94a3b8;
+        }
+
+        /* حقول الإدخال */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: #f8fafc;
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            background-color: #fff;
+        }
+
+        textarea.form-control {
+            font-family: monospace;
+            direction: ltr;
+            text-align: left;
+            resize: vertical;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 480px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .modal-footer {
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div>
+                <h1>إدارة المناطق ومصفوفة الأسعار (Zones)</h1>
+                <p>لوحة تحكم ذكية لمحاكاة حساب خوارزمية التسعير واجور التوصيل بين المناطق.</p>
+            </div>
+            <button class="btn" onclick="openModal()">＋ إضافة زون جديد</button>
+        </header>
+
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-number" id="zoneCount">3</div>
+                <div class="stat-label">عدد المناطق (Polygons)</div>
+            </div>
+            <div class="stat-card prices">
+                <div class="stat-number">12</div>
+                <div class="stat-label">مسارات المصفوفة النشطة</div>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            
+            <div class="card">
+                <div class="card-header zones-header">
+                    <span>خريطة المناطق الجغرافية المحملة</span>
+                </div>
+                <div class="card-body">
+                    <p style="font-size: 13px; color: #64748b; margin-bottom: 10px;">المناطق الحالية المفعلة في النظام عبر GeoJSON:</p>
+                    <table class="demo-table" id="zonesTable">
+                        <thead>
+                            <tr>
+                                <th>اسم المنطقة</th>
+                                <th>نوع النطاق</th>
+                                <th>سعر التوصيل الداخلي</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>المنطقة المركزية (المدينة)</td>
+                                <td>Polygon</td>
+                                <td>2,500 د.ع</td>
+                            </tr>
+                            <tr>
+                                <td>المنطقة الشمالية</td>
+                                <td>Polygon</td>
+                                <td>3,500 د.ع</td>
+                            </tr>
+                            <tr>
+                                <td>المنطقة الجنوبية</td>
+                                <td>Polygon</td>
+                                <td>4,000 د.ع</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header prices-header">
+                    <span>مصفوفة تسعير التوصيل (بين المناطق)</span>
+                </div>
+                <div class="card-body">
+                    <p style="font-size: 13px; color: #64748b; margin-bottom: 10px;">محاكاة أجور التوصيل المباشر المعتمدة:</p>
+                    <table class="demo-table">
+                        <thead>
+                            <tr>
+                                <th>من منطقة (From)</th>
+                                <th>الى منطقة (To)</th>
+                                <th>السعر الثابت</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>المنطقة المركزية</td>
+                                <td>المنطقة الشمالية</td>
+                                <td>5,000 د.ع</td>
+                            </tr>
+                            <tr>
+                                <td>المنطقة المركزية</td>
+                                <td>المنطقة الجنوبية</td>
+                                <td>6,000 د.ع</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="zoneModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">إضافة وتعديل بيانات الزون الجغرافي وحسابات الـ ECA</div>
+                <button class="close-modal" onclick="closeModal()">&times;</button>
+            </div>
+            
+            <form id="zoneForm" onsubmit="handleFormSubmit(event)">
+                <div class="form-group">
+                    <label for="zoneName">اسم المنطقة (Zone Name)</label>
+                    <input type="text" id="zoneName" class="form-control" placeholder="مثال: المعقل، الجنينة، القرنة..." required>
+                </div>
+
+                <div class="form-group">
+                    <label for="geoJson">إحداثيات المنطقة (GeoJSON Polygon)</label>
+                    <textarea id="geoJson" class="form-control" rows="3" placeholder='{"type": "Polygon", "coordinates": [[[44.36,33.31],[44.40,33.31],...]]}' required></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="internalPrice">سعر التوصيل داخل الزون (د.ع)</label>
+                        <input type="number" id="internalPrice" class="form-control" placeholder="مثال: 3000" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="lzaDistance">مسافة الـ LZA الثابتة (كم)</label>
+                        <input type="number" step="0.1" id="lzaDistance" class="form-control" placeholder="مثال: 3.5" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="ecaPrice">سعر الـ ECA (للكيلومتر الواحد)</label>
+                        <input type="number" id="ecaPrice" class="form-control" placeholder="مثال: 500" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="maxEca">أعلى سعر ECA يمكن إضافته للزون</label>
+                        <input type="number" id="maxEca" class="form-control" placeholder="مثال: 2500" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="shortDistancePrice">سعر التوصيل إذا كان الزبون أقل من 1 كم عن المطعم (د.ع)</label>
+                    <input type="number" id="shortDistancePrice" class="form-control" placeholder="مثال: 1500" required>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" style="background-color: #94a3b8;" onclick="closeModal()">إلغاء</button>
+                    <button type="submit" class="btn btn-success">حفظ وتفعيل الزون</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openModal() {
+            document.getElementById('zoneModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('zoneModal').classList.remove('active');
+        }
+
+        // إغلاق النافذة عند الضغط خارج المربع الأبيض
+        window.onclick = function(event) {
+            const modal = document.getElementById('zoneModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // محاكاة حفظ البيانات وإضافتها ديناميكياً للجدول للعرض التوضيحي
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            
+            const zoneName = document.getElementById('zoneName').value;
+            const internalPrice = document.getElementById('internalPrice').value;
+            
+            // إضافة سطر جديد للجدول لإعطاء انطباع حي ومبهر أثناء العرض
+            const tableBody = document.querySelector('#zonesTable tbody');
+            const newRow = document.createElement('tr');
+            
+            newRow.innerHTML = `
+                <td>${zoneName}</td>
+                <td>Polygon</td>
+                <td>${Number(internalPrice).toLocaleString()} د.ع</td>
+            `;
+            
+            tableBody.appendChild(newRow);
+            
+            // تحديث العداد
+            const countEl = document.getElementById('zoneCount');
+            countEl.innerText = Number(countEl.innerText) + 1;
+            
+            // إعادة ضبط الاستمارة وإغلاقها
+            document.getElementById('zoneForm').reset();
+            closeModal();
+            
+            alert('تم حفظ بيانات الزون وحسابات التسعير بنجاح (محاكاة العرض التوضيحي)');
+        }
+    </script>
+</body>
+</html>
